@@ -3,6 +3,8 @@
 
 #include "host_file.h"
 #include "settings.h"
+#include "kernel/console_config.h"
+#include "kernel/game_build.h"
 #include "text.h"
 
 namespace sod::kernel
@@ -242,12 +244,25 @@ namespace sod::kernel
 
     void VfsMountRussianText(const fs::path& gameRoot)
     {
-        if (GetSettings().language != Language::French)
-            return;
         const fs::path pak = gameRoot.parent_path() / "russian" / "gamedata.pak";
         std::error_code ec;
         if (!fs::is_regular_file(pak, ec))
             return; // no Russian text built: French stays French
+        if (IsTitleUpdate())
+        {
+            // The title update's code loads the title update's own text over the game's, so
+            // the rebuilt pak isn't used. That the install could build it says this is the
+            // Russian edition of the title update, whose English file is the Russian text
+            // (console_config.h).
+            g_updateEnglishIsRussian = true;
+            if (GetSettings().language == Language::French)
+                LOGI("Language: Russian, the title update's own text");
+            else if (GetSettings().language == Language::English)
+                LOGI("Language: English, from the title update's Australian English text (its English file is Russian)");
+            return;
+        }
+        if (GetSettings().language != Language::French)
+            return;
         LOGI("Language: French plays in Russian ({})", Utf8(pak));
         VfsAddFile("\\Device\\Cdrom0\\game\\gamedata.pak", pak);
     }

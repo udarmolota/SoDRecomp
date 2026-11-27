@@ -1,5 +1,5 @@
-# The recompiled game code (generated into SOD_PPC_DIR by install.py or scripts/recomp.cmd),
-# and Title Update 6's (SOD_PPC_TU6_DIR, scripts/recomp.cmd tu6) when it was generated.
+# The recompiled game code (generated into SOD_PPC_DIR by XenonRecomp with config/SoD.toml),
+# and the title update's (SOD_PPC_TU6_DIR, scripts/recomp_tu.py) when it was generated.
 project(SoDRecompLib CXX)
 
 # One library per build. Each sees only its own generated headers; build_info.cpp
@@ -39,11 +39,15 @@ target_include_directories(SoDRecompLib PUBLIC
     ${XENON_ROOT}/thirdparty/simde
     ${CMAKE_CURRENT_SOURCE_DIR})
 
-if (EXISTS ${SOD_PPC_TU6_DIR}/ppc_func_mapping.cpp)
+if (SOD_BASE_V2)
+    # Version 2 of the base game (SOD_PPC_DIR is its code): no title update's build beside it.
+    target_compile_definitions(SoDRecompLib INTERFACE SOD_BASE_V2=1)
+    message(STATUS "Base game: version 2 (${SOD_PPC_DIR}); no title update build")
+elseif (EXISTS ${SOD_PPC_TU6_DIR}/ppc_func_mapping.cpp)
     sod_recomp_library(SoDRecompLibTU6 ${SOD_PPC_TU6_DIR} SodBuildTu6 PPCFuncMappings_tu6)
     target_link_libraries(SoDRecompLib INTERFACE SoDRecompLibTU6)
     target_compile_definitions(SoDRecompLib INTERFACE SOD_HAS_TU6=1)
-    message(STATUS "Title Update 6 build: ${SOD_PPC_TU6_DIR}")
+    message(STATUS "Title update build: ${SOD_PPC_TU6_DIR}")
 else()
-    message(STATUS "Title Update 6 build: not generated (scripts/recomp.cmd tu6)")
+    message(STATUS "Title update build: not generated (scripts/recomp_tu.py)")
 endif()

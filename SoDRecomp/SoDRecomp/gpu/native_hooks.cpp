@@ -83,11 +83,11 @@ namespace
     }
 }
 
-GAME_HOOK_ONE(sub_83764598, CreateVertexShaderHook)
-GAME_HOOK_ONE(sub_837643B0, CreatePixelShaderHook)
-GAME_HOOK_ONE(sub_8376CDB0, DrawVerticesHook)
-GAME_HOOK_ONE(sub_8376D1C8, DrawIndexedVerticesHook)
-GAME_HOOK_ONE(sub_8376C788, DrawVerticesUPHook)
-GAME_HOOK_ONE(sub_8376CD10, DrawIndexedVerticesUPHook)
+GAME_HOOK(sub_83764598, tu6_sub_8379A188, sub_83763800, CreateVertexShaderHook)
+GAME_HOOK(sub_837643B0, tu6_sub_83799FA0, sub_83763618, CreatePixelShaderHook)
+GAME_HOOK(sub_8376CDB0, tu6_sub_837A29A0, sub_8376C018, DrawVerticesHook)
+GAME_HOOK(sub_8376D1C8, tu6_sub_837A2DB8, sub_8376C430, DrawIndexedVerticesHook)
+GAME_HOOK(sub_8376C788, tu6_sub_837A2378, sub_8376B9F0, DrawVerticesUPHook)
+GAME_HOOK(sub_8376CD10, tu6_sub_837A2900, sub_8376BF78, DrawIndexedVerticesUPHook)
 
 #endif // XDROID360_NATIVE_RENDERER

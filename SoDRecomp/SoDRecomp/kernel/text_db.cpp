@@ -17,8 +17,14 @@
 //   sub_833D0640  the key's index, or 16384 if absent; sub_833D05D8 a free index for a key, or
 //                 16384 if full; sub_833D0550 reads a NUL-terminated string from a buffer.
 //   sub_82271488  the game's allocator (size, tag).
+//
+// All of that is the base game's code, at version 6's addresses; version 2 has the same code
+// elsewhere (kernel/game_build.h, BaseAddress). The title update's database is bigger and laid
+// out differently, and its text needs no room made: these hooks aren't on its functions. What
+// the title update needs instead is at the end of this file (UpdateLanguageNameHook).
 #include "stdafx.h"
 #include "function.h"
+#include "kernel/console_config.h"
 #include "kernel/game_build.h"
 #include "kernel/thread.h"
 
@@ -26,7 +32,12 @@ namespace
 {
     using namespace sod::kernel;
 
-    constexpr uint32_t kDatabase = 0x83E00654;
+    constexpr uint32_t kDatabase = BaseAddress(0x83E00654, 0x83E005A4);
+    // The game's functions the hooks call.
+    constexpr uint32_t kAllocate = BaseAddress(0x82271488, 0x82271488);
+    constexpr uint32_t kKeyIndex = BaseAddress(0x833D0640, 0x833CF178);
+    constexpr uint32_t kFreeIndex = BaseAddress(0x833D05D8, 0x833CF110);
+    constexpr uint32_t kAddString = BaseAddress(0x833D06B8, 0x833CF1F0);
     constexpr uint32_t kCount = kDatabase + 0, kKeys = kDatabase + 4, kStrings = kDatabase + 8;
     constexpr uint32_t kUsed = kDatabase + 12, kBuffer = kDatabase + 16;
     constexpr uint32_t kMaxStrings = 16384;
@@ -42,7 +53,7 @@ namespace
     {
         if (!s_bigBuffer)
         {
-            s_bigBuffer = uint32_t(CallGuest(0x82271488, { kBufferSize, 14 }));
+            s_bigBuffer = uint32_t(CallGuest(kAllocate, { kBufferSize, 14 }));
             if (s_bigBuffer)
                 LOGI("Text database: a {} KB string buffer (the game's has {} KB)", kBufferSize / 1024,
                     kGameBufferSize / 1024);
@@ -68,9 +79,9 @@ namespace
     {
         const uint32_t string = ctx.r3.u32, key = ctx.r4.u32;
         ctx.r3.u64 = 0;
-        if (uint32_t(CallGuest(0x833D0640, { key })) != kMaxStrings)
+        if (uint32_t(CallGuest(kKeyIndex, { key })) != kMaxStrings)
             return; // already there
-        const uint32_t index = uint32_t(CallGuest(0x833D05D8, { key }));
+        const uint32_t index = uint32_t(CallGuest(kFreeIndex, { key }));
         if (index >= kMaxStrings)
         {
             LOGW("Text database: no room for key {:08X} (16384 strings)", key);
@@ -128,13 +139,36 @@ namespace
             }
             const uint32_t string = at;
             at = uint32_t(static_cast<const uint8_t*>(nul) - base) + 1;
-            CallGuest(0x833D06B8, { string, PPC_LOAD_U32(data + 16 + i * 4) });
+            CallGuest(kAddString, { string, PPC_LOAD_U32(data + 16 + i * 4) });
         }
         if (at != end)
             LOGW("Text database: {} has {} bytes left over", file, end - at);
     }
 }
 
-GAME_HOOK_ONE(sub_833D0E08, LoadHook)
-GAME_HOOK_ONE(sub_833D06B8, AddStringHook)
-GAME_HOOK_ONE(sub_833D0BF0, ParseTextDataHook)
+GAME_HOOK_DISC(sub_833D0E08, sub_833CF928, LoadHook)
+GAME_HOOK_DISC(sub_833D06B8, sub_833CF1F0, AddStringHook)
+GAME_HOOK_DISC(sub_833D0BF0, sub_833CF710, ParseTextDataHook)
+
+// The title update's build. The function that names the language file to load
+// (Game/Languages/<name>.xbox360.btxt; sub_833D0800 in the base game, the same code): ENGLISHAU
+// for the Australian region, GERMAN, FRENCH, SPANISH or ITALIAN by the console's language, else
+// ENGLISH. The Russian edition of the title update keeps its Russian text in the English file
+// (with a font to match), and its English only in the Australian one: a player who asked for
+// English gets that one (kernel/console_config.h, g_updateEnglishIsRussian).
+namespace
+{
+    constexpr uint32_t kUpdateEnglishAuName = 0x8211F9E0; // "ENGLISHAU"
+
+    void UpdateLanguageNameHook(PPCContext& ctx, uint8_t* base, PPCFunc* original)
+    {
+        original(ctx, base);
+        if (!sod::kernel::g_updateEnglishIsRussian || sod::GetSettings().language != sod::Language::English)
+            return;
+        const char* name = reinterpret_cast<const char*>(base + ctx.r3.u32);
+        if (ctx.r3.u32 && strcmp(name, "ENGLISH") == 0)
+            ctx.r3.u64 = kUpdateEnglishAuName;
+    }
+}
+
+GAME_HOOK_TU(tu6_sub_833D7888, UpdateLanguageNameHook)

@@ -19,8 +19,8 @@ profile.
 | `android/runtime/`, `android/app/cpp/` | the Android runtime library and front end (SDL3, window, input, JNI, the XDroid360 ABI note) |
 | `android/ppc/` | the CMake for the generated game code (development builds) |
 | `android/profile/` | the game profile's recipe template (`recipe.json.in`) and its committed inputs (below) |
-| `config/` | XenonRecomp's configuration for the game: `SoD.toml` (function boundaries) and `SoD_switch_tables.toml` |
-| `scripts/` | `make_profile.sh` (the game profile), `patch_xenonrecomp.py`, `as2c.py` (compiles `ui/*.as` into the `*_as.h` headers), packaging and test tools |
+| `config/` | XenonRecomp's configuration for the game: `SoD.toml` (function boundaries) and `SoD_switch_tables.toml`; `SoD_tu.toml` and `SoD_tu_switch_tables.toml` for the game with its title update (the Breakdown and Lifeline modes need that code); `SoD_v2.toml` and `SoD_v2_switch_tables.toml` for the base game's version 2 (`SoD.toml` is version 6: two packages of the base game exist) |
+| `scripts/` | `make_profile.sh` (the game profile), `patch_xenonrecomp.py`, `as2c.py` (compiles `ui/*.as` into the `*_as.h` headers), `match_build.py` and `recomp_tu.py` (the title update's build: finding the base game's addresses in it, generating its code for a PC build), packaging and test tools |
 | `presets/` | graphics presets (CryEngine settings) |
 | `tests/insn/` | unit checks for the XenonRecomp additions |
 | `XenonRecomp/` | submodule: XenonRecomp at ddd128b, patched by `scripts/patch_xenonrecomp.py` (the XDroid360 games' one patch script, pinned) |
@@ -29,15 +29,20 @@ profile.
 `android/profile/inputs/` holds the only files derived from the game: the two headers
 XenonRecomp generates that the runtime includes. `ppc_config.h` holds the image's addresses and
 sizes; `ppc_context.h` is the template plus three lines. There is also the sha256 of the
-`default.xex` the code was recompiled from. They let the profile build without the game. The
-generated code itself (`ppc/`) is never committed.
+`default.xex` the code was recompiled from. For the game with its title update there are the
+same `ppc_config.h` (`ppc_tu/`) and the sha256 of the `default.xexp` that code is made for; for
+the base game's version 2, its `ppc_config.h` (`ppc_v2/`) and the sha256 of its `default.xex`.
+They let the profile build without the game. The generated code itself (`ppc/`, `ppc_tu6/`,
+`ppc_v2/`) is never committed.
 
 ## Building the game profile
 
 The profile (`xdroid360-profile-sod-<n>.zip`) is what XDroid360 ships for this game. It holds
-`recipe.json`, the runtime and front end as `libsod-game.a`, their dependencies as
-`libsod-deps.a`, the headers the phone's compile needs, XenonRecomp's config templates and
-`licenses/`.
+`recipe.json`, the runtime and front end as `libsod-game.a` (and as `libsod-game-tu.a`, built
+for the game with its title update: the phone translates that code instead where the player's
+title update is the one it is made for; and as `libsod-game-v2.a`, built for the base game's
+version 2, where the player's `default.xex` is that one), their dependencies as `libsod-deps.a`,
+the headers the phone's compile needs, XenonRecomp's config templates and `licenses/`.
 
 ```bash
 scripts/make_profile.sh

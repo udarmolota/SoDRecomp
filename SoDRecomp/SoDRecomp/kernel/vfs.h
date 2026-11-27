@@ -36,6 +36,9 @@ namespace sod::kernel
     // game's game\gamedata.pak is served from it. Without it French is French. The whole pak, not just the text:
     // CryPak takes a file's size from the pak it was first found in, and the game's text
     // loader rejects a file whose size it didn't expect. Call after LoadSettings.
+    // Under the title update's build nothing is served: that update has the Russian text
+    // itself, and only which of its files is loaded changes (kernel/console_config.h,
+    // g_updateEnglishIsRussian).
     void VfsMountRussianText(const std::filesystem::path& gameRoot);
 
     // Resolves a guest path to a host path; nullopt if no device matches.

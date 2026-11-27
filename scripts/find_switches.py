@@ -384,6 +384,44 @@ UNBOUNDED['sod_base'] = {
     0x836C45B8: 13,
 }
 
+# State of Decay with its title update (SOD_VARIANT=tu, config/SoD_tu.toml): the same twelve,
+# each in a function that is the base one's code but for its inline table (same size, the
+# bctr at the same offset; scripts/match_build.py), so the base image's checks hold. The
+# finder reports no other unbounded table in the update's image.
+UNBOUNDED['sod_tu'] = {
+    0x82EB143C: 11,   # 0x82EAE1BC
+    0x830F40BC: 17,   # 0x830F074C
+    0x836E60C0: 13,   # 0x836B0528
+    0x823B9A4C: 10,   # 0x823B9134
+    0x82AAAE30: 20,   # 0x82AA8E00
+    0x838D9B0C: 16,   # 0x838A4D34
+    0x83221C1C: 20,   # 0x832265B4
+    0x836D3960: 13,   # 0x8369DDC8
+    0x836D3A0C: 13,   # 0x8369DE74
+    0x836E6144: 13,   # 0x836B05AC
+    0x836FA118: 13,   # 0x836C4500
+    0x836FA1D0: 13,   # 0x836C45B8
+}
+
+# State of Decay, the base game's version 2 (SOD_VARIANT=v2, config/SoD_v2.toml): the same
+# twelve again. Ten sit in functions whose code is version 6's word for word; the two in the
+# function at 0x836AF478 (version 6's 0x836B0140) differ only by its inline table. The finder
+# reports no other unbounded table in version 2's image.
+UNBOUNDED['sod_v2'] = {
+    0x82EADF9C: 11,   # 0x82EAE1BC
+    0x830F0D7C: 17,   # 0x830F074C
+    0x836AF860: 13,   # 0x836B0528
+    0x823B95EC: 10,   # 0x823B9134
+    0x82AA9798: 20,   # 0x82AA8E00
+    0x838A36CC: 16,   # 0x838A4D34
+    0x83226A4C: 20,   # 0x832265B4
+    0x8369D078: 13,   # 0x8369DDC8
+    0x8369D124: 13,   # 0x8369DE74
+    0x836AF8E4: 13,   # 0x836B05AC
+    0x836C3768: 13,   # 0x836C4500
+    0x836C3820: 13,   # 0x836C45B8
+}
+
 # bctr sites the finder rejects or reports that are indirect tail calls, checked by
 # hand; they stay PPC_CALL_INDIRECT_FUNC.
 CHECKED_TAIL_CALLS = {
@@ -392,6 +430,20 @@ CHECKED_TAIL_CALLS = {
         0x82E7A350: 'virtual call, vtable slot 1 of [r5]',
         0x82EDF98C: 'virtual call, vtable slot 0x1BC/4 of [r3] (the cmplwi r6,4 bounds an argument)',
         0x835442FC: 'function-pointer table at 0x83AC3314 (4 curve functions, each emitted)',
+    },
+    # The same four sites in the title update's image (their code matches the base image's).
+    'sod_tu': {
+        0x82BD404C: 'as 0x82BD0CC4 in the base image',
+        0x82E7D600: 'as 0x82E7A350',
+        0x82EE2DAC: 'as 0x82EDF98C',
+        0x83553494: 'as 0x835442FC',
+    },
+    # And in the base game's version 2.
+    'sod_v2': {
+        0x82BD0D24: 'as 0x82BD0CC4 in version 6\'s image',
+        0x82E7A140: 'as 0x82E7A350',
+        0x82EDFA8C: 'as 0x82EDF98C',
+        0x8354286C: 'as 0x835442FC',
     },
 }
 

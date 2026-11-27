@@ -5,13 +5,21 @@
 #   build/out/sod.zip   (PROFILE_OUT: another folder for both)
 # lib/libsod-game.a  the runtime (android/runtime) and the front end (android/app/cpp,
 #                    libsod-frontend.a), linked --whole-archive on the phone
+# lib/libsod-game-tu.a  the same two built for the title update's code (SOD_TU_ONLY): the
+#                    phone links this one where the player's title update is one the code
+#                    can be built for (recipe.json's gate), and translates that code instead
+# lib/libsod-game-v2.a  the same two built for the base game's version 2 (SOD_BASE_V2): the
+#                    phone links this one, and translates with that version's config, where
+#                    the player's default.xex is version 2's (recipe.json's second gate)
 # lib/libsod-deps.a  every other archive libgame.so links (XenonUtils, Xenia, FFmpeg, ...),
 #                    merged; taken from the build's own link line, so it can't drift
 # Both without debug info (llvm-strip -g); the symbol tables stay for crash traces.
 # licenses/: the license texts of everything in the archives and include/ (INDEX.md).
 # Built in its own profile build (build/profile, CMake option XDROID360_PROFILE_BUILD), which
 # needs no game: the runtime compiles against android/profile/inputs (the two generated
-# headers it includes, and default.xex's sha256). recipe.json's tool versions come from the
+# headers it includes, default.xex's sha256, for the title update's code its ppc_config.h
+# and default.xexp's sha256, and for version 2's its ppc_config.h and default.xex's sha256).
+# recipe.json's tool versions come from the
 # launcher's toolchain/env.sh (LLVM_VERSION, XR_VERSION): no kit is needed.
 # Holds no game code or data: the phone makes those from the player's disc.
 #
@@ -54,7 +62,7 @@ native() { if command -v cygpath > /dev/null; then cygpath -m "$1"; else printf 
   -DCMAKE_TOOLCHAIN_FILE="$(native "$NDK/build/cmake/android.toolchain.cmake")" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 -DCMAKE_BUILD_TYPE=Release \
   -DXDROID360_PROFILE_BUILD=ON -DXDROID360_ROOT="$(native "$XDROID360_ROOT")"
-"$NINJA" -C "$B" game sod-frontend-static
+"$NINJA" -C "$B" game sod-frontend-static sod-frontend-tu daodroid-runtime-tu sod-frontend-v2 daodroid-runtime-v2
 
 # The archives libgame.so links, from its link command: the runtime goes into the game
 # archive; the generated code (daoppc) and its descriptor (daobuildinfo) are made on the
@@ -83,6 +91,10 @@ merge() {  # merge <out.a> <in.a>...: one archive, via an MRI script (llvm-ar -M
   "$NDK_LLVM/bin/llvm-strip$EXE" -g "$out"
 }
 merge "$OUT/lib/libsod-game.a" runtime/libdaodroid-runtime.a libsod-frontend.a
+# The runtime and the front end for a game built with the title update (SOD_TU_ONLY).
+merge "$OUT/lib/libsod-game-tu.a" runtime/libdaodroid-runtime-tu.a libsod-frontend-tu.a
+# And for a game built from the base game's version 2 (SOD_BASE_V2).
+merge "$OUT/lib/libsod-game-v2.a" runtime/libdaodroid-runtime-v2.a libsod-frontend-v2.a
 merge "$OUT/lib/libsod-deps.a" "${deps[@]}"
 
 # Headers and sources the phone's compile needs (the generated code's forced include, the
@@ -104,6 +116,23 @@ sed -e 's|^file_path = .*|file_path = "${GAME}/game/default.xex"|' \
 grep -q '^file_path = "${GAME}/game/default.xex"$' "$OUT/xr/SoD.toml.in"
 grep -q '^out_directory_path = "${WORK}/ppc"$' "$OUT/xr/SoD.toml.in"
 cp "$ROOT/config/SoD_switch_tables.toml" "$OUT/xr/"
+# The same for the title update's code: the patch is the player's ${GAME}/title_update/default.xexp.
+sed -e 's|^file_path = .*|file_path = "${GAME}/game/default.xex"|' \
+    -e 's|^patch_file_path = .*|patch_file_path = "${GAME}/title_update/default.xexp"|' \
+    -e 's|^out_directory_path = .*|out_directory_path = "${WORK}/ppc_tu"|' \
+    "$ROOT/config/SoD_tu.toml" > "$OUT/xr/SoD_tu.toml.in"
+grep -q '^file_path = "${GAME}/game/default.xex"$' "$OUT/xr/SoD_tu.toml.in"
+grep -q '^patch_file_path = "${GAME}/title_update/default.xexp"$' "$OUT/xr/SoD_tu.toml.in"
+grep -q '^out_directory_path = "${WORK}/ppc_tu"$' "$OUT/xr/SoD_tu.toml.in"
+cp "$ROOT/config/SoD_tu_switch_tables.toml" "$OUT/xr/"
+# And for the base game's version 2. Its code goes to ${WORK}/ppc like version 6's: a game is
+# one or the other, and the launcher keeps that folder's headers across an update of the game.
+sed -e 's|^file_path = .*|file_path = "${GAME}/game/default.xex"|' \
+    -e 's|^out_directory_path = .*|out_directory_path = "${WORK}/ppc"|' \
+    "$ROOT/config/SoD_v2.toml" > "$OUT/xr/SoD_v2.toml.in"
+grep -q '^file_path = "${GAME}/game/default.xex"$' "$OUT/xr/SoD_v2.toml.in"
+grep -q '^out_directory_path = "${WORK}/ppc"$' "$OUT/xr/SoD_v2.toml.in"
+cp "$ROOT/config/SoD_v2_switch_tables.toml" "$OUT/xr/"
 cp "$ROOT/XenonRecomp/XenonUtils/ppc_context.h" "$OUT/xr/ppc_context.h"
 
 # LF line endings in xr/ and include/, as CI's Linux checkout has them: the launcher keeps a game's
@@ -118,10 +147,21 @@ for f in ppc_config.h ppc_context.h; do
     echo "android/profile/inputs/$f differs from the generated ppc/$f: copy it over" >&2; exit 1
   fi
 done
+# The title update's ppc_config.h (scripts/recomp_tu.py's ppc_tu6/; its ppc_context.h is the
+# base build's on the phone, where the names carry no prefix).
+if [ -f "$ROOT/ppc_tu6/ppc_config.h" ] && ! cmp -s "$ROOT/ppc_tu6/ppc_config.h" "$INPUTS/ppc_tu/ppc_config.h"; then
+  echo "android/profile/inputs/ppc_tu/ppc_config.h differs from the generated ppc_tu6/ppc_config.h: copy it over" >&2; exit 1
+fi
+# Version 2's (config/SoD_v2.toml's ppc_v2/).
+if [ -f "$ROOT/ppc_v2/ppc_config.h" ] && ! cmp -s "$ROOT/ppc_v2/ppc_config.h" "$INPUTS/ppc_v2/ppc_config.h"; then
+  echo "android/profile/inputs/ppc_v2/ppc_config.h differs from the generated ppc_v2/ppc_config.h: copy it over" >&2; exit 1
+fi
 
 # recipe.json: the template with this build's values. The hashes pin what the prebuilt
 # runtime was compiled against: the disc's default.xex, and the generated ppc_config.h and
-# ppc_context.h (XenonRecomp writes the latter from xr/ppc_context.h, byte for byte).
+# ppc_context.h (XenonRecomp writes the latter from xr/ppc_context.h, byte for byte); for the
+# title update's code, the default.xexp it can be built for and that build's ppc_config.h; for
+# the base game's version 2, its default.xex and its ppc_config.h.
 sha() { sha256sum "$1" | cut -c1-64; }
 abi=$(sed -n 's/^#define[[:space:]]\+\(XDROID360_ABI\|DAO_ABI_VERSION\)[[:space:]]\+\([0-9]\+\).*/\2/p' "$ABI_HEADER" | head -1)
 clang=$LLVM_VERSION
@@ -131,6 +171,10 @@ sed -e "s|@ABI@|$abi|g" -e "s|@CLANG@|$clang|g" -e "s|@XENONRECOMP@|$xr|g" \
     -e "s|@XEX_SHA256@|$(cut -c1-64 "$INPUTS/default.xex.sha256")|g" \
     -e "s|@PPC_CONFIG_SHA256@|$(sha "$INPUTS/ppc_config.h")|g" \
     -e "s|@PPC_CONTEXT_SHA256@|$(sha "$INPUTS/ppc_context.h")|g" \
+    -e "s|@XEXP_SHA256@|$(cut -c1-64 "$INPUTS/default.xexp.sha256")|g" \
+    -e "s|@PPC_TU_CONFIG_SHA256@|$(sha "$INPUTS/ppc_tu/ppc_config.h")|g" \
+    -e "s|@XEX_V2_SHA256@|$(cut -c1-64 "$INPUTS/default.xex.v2.sha256")|g" \
+    -e "s|@PPC_V2_CONFIG_SHA256@|$(sha "$INPUTS/ppc_v2/ppc_config.h")|g" \
     "$ROOT/android/profile/recipe.json.in" > "$OUT/recipe.json"
 if grep -q '@[A-Z0-9_]*@' "$OUT/recipe.json"; then echo "unfilled placeholder in recipe.json" >&2; exit 1; fi
 "$PYTHON" -I -c 'import json,sys; json.load(open(sys.argv[1])); print("recipe.json parses")' "$OUT/recipe.json"
@@ -197,12 +241,14 @@ EOF
 cat > "$LIC/INDEX.md" <<EOF
 # Licenses: State of Decay's game profile
 
-On the phone, libgame.so is linked from lib/libsod-game.a, lib/libsod-deps.a, the game code
-the launcher generates from the player's own disc, and the launcher's libSDL3.so.
+On the phone, libgame.so is linked from lib/libsod-game.a (or lib/libsod-game-tu.a, the same
+code built for the game with its title update, or lib/libsod-game-v2.a, built for the base
+game's version 2), lib/libsod-deps.a, the game code the launcher generates from the player's
+own disc, and the launcher's libSDL3.so.
 
 | Component | Where | License | Text | Source |
 |---|---|---|---|---|
-| SoDRecomp (the runtime, front end and build descriptor; based on DAORecomp) | libsod-game.a, include/ | MIT | SoDRecomp.txt | https://github.com/udarmolota/SoDRecomp |
+| SoDRecomp (the runtime, front end and build descriptor; based on DAORecomp) | libsod-game.a, libsod-game-tu.a, libsod-game-v2.a, include/ | MIT | SoDRecomp.txt | https://github.com/udarmolota/SoDRecomp |
 | Xenia (GPU, UI, base; DAORecomp's vendored copy and XDroid360's xenia-vulkan) | libsod-deps.a | BSD-3-Clause | Xenia.txt | https://github.com/xenia-canary/xenia-canary at $canary_commit; https://github.com/udarmolota/XDroid360 (xenia-vulkan) |
 | FFmpeg $ffmpeg_version (libavcodec, libavutil: the XMA decoder), configured LGPL 2.1 or later | libsod-deps.a | LGPL-2.1-or-later | LGPL-2.1.txt, FFmpeg-LICENSE.md | https://github.com/has207/FFmpeg (branch xmaframes) at $ffmpeg_commit. libsod-deps.a is an object archive: libgame.so is relinked on the phone at every build, and can be relinked with a modified FFmpeg |
 | glslang (SPIR-V builder) | libsod-deps.a | BSD-3-Clause and others (see text) | glslang.txt | https://github.com/KhronosGroup/glslang |
@@ -216,9 +262,9 @@ the launcher generates from the player's own disc, and the launcher's libSDL3.so
 | XenonUtils (XEX loading) | libsod-deps.a | MIT | XenonRecomp.md | https://github.com/hedge-dev/XenonRecomp at $xr_commit |
 | in XenonUtils: libmspack's lzxd.c | libsod-deps.a | LGPL-2.1 | LGPL-2.1.txt | https://github.com/kyz/libmspack |
 | in XenonUtils: tiny-AES-c, TinySHA1 | libsod-deps.a | Unlicense, ISC-style | tiny-AES-c.txt, TinySHA1.txt | XenonRecomp's thirdparty/ |
-| SIMDe | include/simde, libsod-game.a | MIT | SIMDe.txt | https://github.com/simd-everywhere/simde |
+| SIMDe | include/simde, libsod-game.a, libsod-game-tu.a, libsod-game-v2.a | MIT | SIMDe.txt | https://github.com/simd-everywhere/simde |
 | liblinkernsbypass | libsod-deps.a | BSD-2-Clause | linkernsbypass.txt | https://github.com/bylaws/liblinkernsbypass |
-| SDL 3 (headers; linked against the launcher's libSDL3.so) | libsod-game.a | Zlib | SDL3.txt | https://github.com/libsdl-org/SDL |
+| SDL 3 (headers; linked against the launcher's libSDL3.so) | libsod-game.a, libsod-game-tu.a, libsod-game-v2.a | Zlib | SDL3.txt | https://github.com/libsdl-org/SDL |
 | The native renderer (XDroid360's port of nfsmw-android's EDRAM-free renderer; off unless config.toml asks for it) | libsod-deps.a | **GPL-3.0**: libgame.so as a whole is GPL-3.0 | native-renderer-GPL-3.0.txt, native-renderer-NOTICE.md | https://github.com/udarmolota/XDroid360 (native-renderer/) |
 EOF
 

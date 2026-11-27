@@ -8,17 +8,34 @@ namespace sod::kernel
 {
     namespace
     {
-        // State of Decay's default.xex (XBLA package 584111E8, version 6; SoD's code
-        // is recompiled from this one).
+        // State of Decay's default.xex (XBLA package 584111E8): the one this build's code is
+        // recompiled from, version 6 or, in a SOD_BASE_V2 build, version 2 (kernel/game_build.h).
+#if SOD_BASE_V2
+        constexpr std::string_view kGameXexSha1 = "EDB64FD924D5CCEFAF440A9857DFEAF20A923006";
+#else
         constexpr std::string_view kGameXexSha1 = "F75024457E30940E3CC79E0B56F4FA82D06DD039";
-        // Title Update 6's and 7's default.xexp (installer/deps.py TU6_XEXP_SHA1,
-        // TU7_XEXP_SHA1).
-        constexpr std::string_view kTu6XexpSha1 = "4141B608E44C4ED35EB4E24BA2C05844A2F57A54";
-        constexpr std::string_view kTu7XexpSha1 = "DD5B493F4FE2FB4C99E6EF7ED6923DDDDEEE8291";
+#endif
+        // The title updates the code can be built for, by their default.xexp's SHA-1 and
+        // their number. One so far: Title Update 5 (its package's name; the image's version
+        // becomes 0x506), as found in a Russian edition of it. Another default.xexp gives
+        // another image: it needs its own config/SoD_tu*.toml and hook addresses.
+        struct KnownUpdate
+        {
+            std::string_view xexpSha1;
+            int number;
+        };
+        constexpr KnownUpdate kKnownUpdates[] = {
+            { "C5B829330279B97DF8D5266AD8AEDC60F0DA9CD4", 5 },
+        };
 
         int NumberOf(std::string_view sha1)
         {
-            return sha1 == kTu6XexpSha1 ? 6 : sha1 == kTu7XexpSha1 ? 7 : 0;
+            for (const KnownUpdate& update : kKnownUpdates)
+            {
+                if (sha1 == update.xexpSha1)
+                    return update.number;
+            }
+            return 0;
         }
     }
 

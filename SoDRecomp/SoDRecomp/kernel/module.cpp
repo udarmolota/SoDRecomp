@@ -132,7 +132,7 @@ namespace sod::kernel
             // (Checked again on the bytes applied: SelectBuild hashed the file earlier.)
             if (!patch.empty() && !TitleUpdateNumber(patch))
             {
-                LOGE("{} isn't Title Update 6's or 7's", Utf8(patchPath));
+                LOGE("{} isn't a title update this build knows", Utf8(patchPath));
                 return false;
             }
             std::vector<uint8_t> patched;

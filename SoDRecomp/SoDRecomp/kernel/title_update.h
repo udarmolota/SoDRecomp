@@ -5,18 +5,19 @@
 namespace sod::kernel
 {
     // Where the title update is installed (by the installer or the launcher):
-    // default.xexp and its data files (packages/core/patch/...), next to the game
-    // folder.
+    // default.xexp and its data files (TitleUpdateC.pak, TitleUpdateU.pak), next to the
+    // game folder.
     std::filesystem::path UpdateRoot(const std::filesystem::path& gameRoot);
 
-    // Which title update a default.xexp is (by its SHA-1): 6 or 7, the ones the
-    // recompiled code matches (and the patcher trusts what it reads), or 0 for
-    // anything else. Both are for the disc with media ID 186A1115.
+    // Which title update a default.xexp is (by its SHA-1): the number of one the
+    // recompiled code matches (and the patcher trusts what it reads), or 0 for anything
+    // else.
     int TitleUpdateNumber(const std::filesystem::path& xexp);
     // The same for a default.xexp read into memory.
     int TitleUpdateNumber(std::span<const uint8_t> xexp);
 
-    // Whether a default.xex read into memory is the disc's (by its SHA-1): the one
-    // the code was recompiled from, and the only one the loader patches and parses.
+    // Whether a default.xex read into memory is the one this build's code was recompiled
+    // from (by its SHA-1; the base game has two versions, kernel/game_build.h): the only one
+    // the loader patches and parses.
     bool IsGameXex(std::span<const uint8_t> xex);
 }

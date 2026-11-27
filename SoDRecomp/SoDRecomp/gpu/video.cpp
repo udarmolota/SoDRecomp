@@ -327,7 +327,7 @@ static void FenceWaitStepHook(PPCContext& ctx, uint8_t* base, PPCFunc* original)
         sod::kernel::ShortSleep(sod::kernel::kSpinSleepMicroseconds);
 }
 // (SoD) The same D3D function in SoD's XDK, instruction for instruction (DAO's was sub_82CC4338).
-GAME_HOOK_ONE(sub_8375C450, FenceWaitStepHook)
+GAME_HOOK(sub_8375C450, tu6_sub_83792040, sub_8375B6B8, FenceWaitStepHook)
 
 // D3D's swap interrupt handler (runs when the GPU reaches a swap). Its argument
 // packs the front buffer address (high bits), the presentation interval (bits
@@ -355,7 +355,7 @@ static void SwapInterruptHook(PPCContext& ctx, uint8_t* base, PPCFunc* original)
 }
 // (SoD) The same D3D handler in SoD's XDK, instruction for instruction (DAO's was sub_82CD4218).
 // SoD presents with interval 1 already: its 30 fps cap is the engine's limiter below.
-GAME_HOOK_ONE(sub_8376F410, SwapInterruptHook)
+GAME_HOOK(sub_8376F410, tu6_sub_837A5000, sub_8376E678, SwapInterruptHook)
 
 // (SoD) CryEngine's frame limiter (sub_830D0FF0, on the render thread). With sys_MaxFPS set
 // (30 on the console, from the game's own config) it waits until int(1000 / (sys_MaxFPS + 0.5))
@@ -364,14 +364,14 @@ GAME_HOOK_ONE(sub_8376F410, SwapInterruptHook)
 // frame is due and leaves the rest, and the frame time it records, to the game's own loop, so
 // the pacing stays the game's. At a frame rate other than 30 (video.frame_rate, off by default)
 // the limiter is skipped: the vblanks (60) or PaceFrames (above 60) pace the frames instead.
-constexpr uint32_t kMaxFpsCVarSlot = 0x83D5E618; // the limiter's cached ICVar* (sys_MaxFPS)
+constexpr sod::kernel::GameAddress kMaxFpsCVarSlot{ 0x83D5E618, 0x83D89F18, 0x83D5E598 }; // the limiter's cached ICVar* (sys_MaxFPS)
 constexpr uint32_t kLimiterSpinMicroseconds = 1500;
 static void FrameLimiterHook(PPCContext& ctx, uint8_t* base, PPCFunc* original)
 {
     if (sod::gpu::FrameRate() != 30)
         return;
     static std::chrono::steady_clock::time_point s_lastFrame;
-    const uint32_t cvar = PPC_LOAD_U32(kMaxFpsCVarSlot);
+    const uint32_t cvar = PPC_LOAD_U32(kMaxFpsCVarSlot.Get());
     if (cvar && s_lastFrame != std::chrono::steady_clock::time_point{})
     {
         // ICVar::GetIVal, the call the limiter makes itself.
@@ -390,7 +390,7 @@ static void FrameLimiterHook(PPCContext& ctx, uint8_t* base, PPCFunc* original)
     original(ctx, base);
     s_lastFrame = std::chrono::steady_clock::now();
 }
-GAME_HOOK_ONE(sub_830D0FF0, FrameLimiterHook)
+GAME_HOOK(sub_830D0FF0, tu6_sub_830D46F8, sub_830D13B0, FrameLimiterHook)
 
 // The game's save writer: r4 is the texture the render thread drew the save's
 // thumbnail into (or null), which it locks to write its pixels into the save

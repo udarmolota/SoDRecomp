@@ -12,9 +12,18 @@ namespace sod::kernel
     inline constexpr uint32_t kConsoleLanguages[] = { 1, 6, 5, 4, 3 };
     static_assert(std::size(kConsoleLanguages) == size_t(kMaxLanguage) + 1);
 
+    // (SoD) The title update's build, with the Russian edition of the title update (the one
+    // the install could build the Russian text from): its English text file holds the Russian
+    // text, and its real English is the Australian file. Set once before the game starts
+    // (VfsMountRussianText). With it, "Russian" (French in config.toml) runs as English, and
+    // English loads the Australian file (kernel/text_db.cpp).
+    inline bool g_updateEnglishIsRussian = false;
+
     // Settings::language as the console's language number.
     inline uint32_t ConsoleLanguage()
     {
+        if (g_updateEnglishIsRussian && GetSettings().language == Language::French)
+            return kConsoleLanguages[size_t(Language::English)];
         return kConsoleLanguages[size_t(GetSettings().language)];
     }
 }

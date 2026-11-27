@@ -67,6 +67,8 @@ namespace
         return out;
     }
 
+    // Address: the function's name in the log, its address in the base game's version 6
+    // whichever build runs.
     template<uint32_t Address>
     void GameLogHook(PPCContext& ctx, uint8_t* base, PPCFunc* original)
     {
@@ -76,10 +78,10 @@ namespace
     }
 }
 
-GAME_HOOK_ONE(sub_82473F38, GameLogHook<0x82473F38>)
-GAME_HOOK_ONE(sub_822700E8, GameLogHook<0x822700E8>)
-GAME_HOOK_ONE(sub_82A69100, GameLogHook<0x82A69100>)
-GAME_HOOK_ONE(sub_830E7CC0, GameLogHook<0x830E7CC0>)
-GAME_HOOK_ONE(sub_822FA2E8, GameLogHook<0x822FA2E8>)
-GAME_HOOK_ONE(sub_822FA388, GameLogHook<0x822FA388>)
-GAME_HOOK_ONE(sub_83A21FD0, GameLogHook<0x83A21FD0>)
+GAME_HOOK(sub_82473F38, tu6_sub_82474348, sub_824740D0, GameLogHook<0x82473F38>)
+GAME_HOOK(sub_822700E8, tu6_sub_822700E8, sub_822700E8, GameLogHook<0x822700E8>)
+GAME_HOOK(sub_82A69100, tu6_sub_82A6AC50, sub_82A69768, GameLogHook<0x82A69100>)
+GAME_HOOK(sub_830E7CC0, tu6_sub_83165130, sub_830E8290, GameLogHook<0x830E7CC0>)
+GAME_HOOK(sub_822FA2E8, tu6_sub_822FA850, sub_822FA198, GameLogHook<0x822FA2E8>)
+GAME_HOOK(sub_822FA388, tu6_sub_822FA8F0, sub_822FA238, GameLogHook<0x822FA388>)
+GAME_HOOK(sub_83A21FD0, tu6_sub_83A56938, sub_83A21320, GameLogHook<0x83A21FD0>)

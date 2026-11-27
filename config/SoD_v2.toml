@@ -1,0 +1,121 @@
+# XenonRecomp config for State of Decay's base game, version 2 (default.xex version 0.0.0.2,
+# media ID 6F32E742, SHA-256 739fc1be3c33d48b38dfea09292ae29dc760313431bd24350eb9ba1c52c70368):
+# the package 000D0000/575B340E3A01D77D7C71736AC3B63886D02F23D958. SoD.toml is version 6
+# (0.0.0.6, media ID 25FA348E), the package 83B728DD…; the two share all but about 130 of
+# their 67,600 functions, at other addresses.
+# Run from this folder: XenonRecomp SoD_v2.toml ../XenonRecomp/XenonUtils/ppc_context.h
+# (the generated code goes to ppc_v2/; a PC build takes it with -DSOD_BASE_V2=ON, the phone
+# translates it where the player's copy is this version: android/profile/recipe.json.in).
+# The addresses below are SoD.toml's, found again in this image (scripts/match_build.py with
+# SOD_TU_VARIANT=v2), and checked by the finders named at each block.
+[main]
+file_path = "../extracted_v2/game/default.xex"
+out_directory_path = "../ppc_v2"
+switch_table_file_path = "SoD_v2_switch_tables.toml"
+
+# As SoD.toml.
+skip_lr = false
+skip_msr = false
+ctr_as_local = false
+xer_as_local = false
+reserved_as_local = false
+cr_as_local = false
+non_argument_as_local = false
+non_volatile_as_local = false
+
+# AUTO-FUNCTIONS (scripts/fix_functions.py)
+functions = [
+    { address = 0x822815F0, size = 0x154 },
+    { address = 0x82388BC0, size = 0xF0 },
+    { address = 0x8249F978, size = 0x74 },
+    { address = 0x82678640, size = 0xB4 },
+    { address = 0x827DC088, size = 0xE0 },
+    { address = 0x8281E7A8, size = 0x108 },
+    { address = 0x8284E3A0, size = 0xB8 },
+    { address = 0x82A61428, size = 0x4D0 },
+    { address = 0x82B1E0B8, size = 0x108 },
+    { address = 0x82BBC420, size = 0x9C },
+    { address = 0x82D9AED8, size = 0x114 },
+    { address = 0x82E27B10, size = 0x188 },
+    { address = 0x82EE2090, size = 0x3F8 },
+    { address = 0x82EE2878, size = 0x1D0 },
+    { address = 0x82F64990, size = 0x2E8 },
+    { address = 0x82F9C5C8, size = 0x8C },
+    { address = 0x82FB8430, size = 0x4BC },
+    { address = 0x82FB9208, size = 0xB0 },
+    { address = 0x82FD2F00, size = 0x4BC },
+    { address = 0x82FD4CB8, size = 0x4BC },
+    { address = 0x82FD5A38, size = 0x4BC },
+    { address = 0x82FD69E0, size = 0x4BC },
+    { address = 0x82FD8EA8, size = 0x4BC },
+    { address = 0x82FDAB60, size = 0x4BC },
+    { address = 0x82FE5B30, size = 0x4BC },
+    { address = 0x82FE6FB8, size = 0x3E8 },
+    { address = 0x82FE73A0, size = 0x62C },
+    { address = 0x83002418, size = 0x4BC },
+    { address = 0x83002BF0, size = 0x4BC },
+    { address = 0x830035B8, size = 0x4BC },
+    { address = 0x83003DF8, size = 0x4BC },
+    { address = 0x830281C0, size = 0xF4 },
+    { address = 0x83090D58, size = 0x154 },
+    { address = 0x8309D248, size = 0xEC },
+    { address = 0x830C2590, size = 0x9C },
+    { address = 0x830F0A58, size = 0x2A4 },
+    { address = 0x8311FCD0, size = 0x104 },
+    { address = 0x8311FE98, size = 0x274 },
+    { address = 0x831217B0, size = 0x1EC },
+    { address = 0x83140128, size = 0x140 },
+    { address = 0x83143128, size = 0x248 },
+    { address = 0x83144B98, size = 0x810 },
+    { address = 0x83159568, size = 0x1C8 },
+    { address = 0x83199690, size = 0x150 },
+    { address = 0x831997E0, size = 0x154 },
+    { address = 0x831E0FC0, size = 0x160 },
+    { address = 0x8322D320, size = 0x198 },
+    { address = 0x83231090, size = 0xD4 },
+    { address = 0x832950C8, size = 0xC4 },
+    { address = 0x83305AD0, size = 0x168 },
+    { address = 0x8336F540, size = 0x88 },
+    { address = 0x835FC120, size = 0xA0 },
+    { address = 0x83624BB8, size = 0x100 },
+    { address = 0x836438E8, size = 0xE0 },
+    { address = 0x83663BB8, size = 0x784 },
+    { address = 0x83691570, size = 0x1D4 },
+    { address = 0x836999A0, size = 0xF8 },
+    { address = 0x836BAFB8, size = 0x15C },
+    { address = 0x836DC160, size = 0x174 },
+    { address = 0x8373E700, size = 0xA4 },
+    { address = 0x837AE8E0, size = 0x224 },
+    { address = 0x83825720, size = 0x110 },
+    { address = 0x8389C440, size = 0x80 },
+    { address = 0x8399BF78, size = 0x68 },
+    { address = 0x8399BFE0, size = 0x64 },
+    { address = 0x8399C048, size = 0x5C },
+    { address = 0x8399C0A8, size = 0x198 },
+    { address = 0x8399C240, size = 0x16C },
+    { address = 0x839D2AD0, size = 0x270 },
+    { address = 0x83A2CA68, size = 0x948 },
+    { address = 0x83A2D3B0, size = 0x54C },
+]
+# END AUTO-FUNCTIONS
+
+# Found by byte pattern (scripts/find_helpers.py on analysis/v2/image.bin), one hit each.
+restgprlr_14_address = 0x835FC210
+savegprlr_14_address = 0x835FC1C0
+restfpr_14_address = 0x8360018C
+savefpr_14_address = 0x83600140
+restvmx_14_address = 0x836017F8
+savevmx_14_address = 0x83601560
+restvmx_64_address = 0x8360188C
+savevmx_64_address = 0x836015F4
+
+# SoD.toml's 0x83608A20 and 0x83608750, matched by their code.
+longjmp_address = 0x83607CD0
+setjmp_address = 0x83607A00
+
+# Data that sits between functions: exception-handler records (handler, scope data).
+invalid_instructions = [
+    { data = 0x00000000, size = 4 }, # padding
+    { data = 0x83619678, size = 8 }, # __CxxFrameHandler record (version 6: 0x8361A3C8)
+    { data = 0x83A8AB08, size = 8 }, # __C_specific_handler record (version 6: 0x83A8B730)
+]

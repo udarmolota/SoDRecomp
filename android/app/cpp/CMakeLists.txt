@@ -111,6 +111,24 @@ target_link_libraries(sod-frontend PRIVATE daodroid-runtime SDL3::SDL3 linkernsb
 add_library(sod-frontend-static STATIC $<TARGET_OBJECTS:sod-frontend>)
 set_target_properties(sod-frontend-static PROPERTIES OUTPUT_NAME sod-frontend)
 
+# The same front end for a game built with the title update (daodroid-runtime-tu:
+# SOD_TU_ONLY): the game build header it includes (kernel/game_build.h) must agree with that
+# runtime's. Built only when asked for (scripts/make_profile.sh): libsod-game-tu.a.
+get_target_property(SOD_FRONT_SOURCES sod-frontend SOURCES)
+add_library(sod-frontend-tu STATIC EXCLUDE_FROM_ALL ${SOD_FRONT_SOURCES})
+target_compile_options(sod-frontend-tu PRIVATE ${SOD_RUNTIME_OPTIONS} -include ${CMAKE_BINARY_DIR}/tu6_names.h)
+target_compile_definitions(sod-frontend-tu PRIVATE XDROID360_ABI_HEADER="${XDROID360_ABI_HEADER}"
+    SOD_HAS_TU6=1 SOD_TU_ONLY=1)
+target_link_libraries(sod-frontend-tu PRIVATE daodroid-runtime-tu SDL3::SDL3 linkernsbypass)
+
+# And for a game built from the base game's version 2 (daodroid-runtime-v2: SOD_BASE_V2):
+# libsod-game-v2.a.
+add_library(sod-frontend-v2 STATIC EXCLUDE_FROM_ALL ${SOD_FRONT_SOURCES})
+target_compile_options(sod-frontend-v2 PRIVATE ${SOD_RUNTIME_OPTIONS})
+target_compile_definitions(sod-frontend-v2 PRIVATE XDROID360_ABI_HEADER="${XDROID360_ABI_HEADER}"
+    SOD_BASE_V2=1)
+target_link_libraries(sod-frontend-v2 PRIVATE daodroid-runtime-v2 SDL3::SDL3 linkernsbypass)
+
 add_library(game SHARED $<TARGET_OBJECTS:sod-frontend>)
 # The runtime's kernel imports and hooks register through static initializers: the whole
 # archive goes in, not only what is referenced.
