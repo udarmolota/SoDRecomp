@@ -80,6 +80,8 @@ namespace sod::apu
         void SDLCALL FeedDevice(void*, SDL_AudioStream* stream, int additionalAmount, int)
         {
             constexpr int kOutputBytes = int(kFrameChannelSamples * kOutputChannels * sizeof(float));
+            if (additionalAmount > 0)
+                NoteDeviceRequest(uint32_t((additionalAmount + kOutputBytes - 1) / kOutputBytes));
             float planar[kFrameSampleCount];
             float stereo[kFrameChannelSamples * kOutputChannels];
             while (additionalAmount > 0)
