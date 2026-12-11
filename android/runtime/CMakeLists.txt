@@ -130,6 +130,7 @@ add_library(daodroid-runtime STATIC
     ${SOD_SRC}/kernel/game_log.cpp
     ${SOD_SRC}/kernel/text_db.cpp
     ${SOD_SRC}/apu/audio.cpp
+    ${SOD_SRC}/apu/game_music.cpp
     ${SOD_SRC}/apu/xma_decoder.cpp
     ${SOD_SRC}/apu/xma_trace.cpp
     ${SOD_SRC}/gpu/command_processor.cpp
