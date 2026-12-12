@@ -6,6 +6,7 @@
 #include "stdafx.h"
 #include "apu/audio.h"
 #include "apu/audio_output.h"
+#include "settings.h"
 
 #include <SDL3/SDL.h>
 
@@ -137,8 +138,14 @@ namespace sod::apu
         // AAudio's low-latency mode hands out an exclusive (MMAP) stream that Android may refuse or
         // take back at startup ("AAUDIO_ERROR_DISCONNECTED", "stream was probably stolen": a Dragon
         // Age player's Galaxy S23 Ultra started silent until a relaunch, same code). The game buffers
-        // audio anyway, so the shared stream's few extra milliseconds don't matter.
-        SDL_SetHint(SDL_HINT_ANDROID_LOW_LATENCY_AUDIO, "0");
+        // audio anyway, so the shared stream's few extra milliseconds don't matter, and it's the
+        // default. The shared stream goes through the phone's own sound processing, though, which
+        // a player's Infinix (MediaTek) made noisy: the launcher's switch ([audio] low_latency)
+        // brings back the low-latency stream (sod-15's).
+        const bool lowLatency = sod::GetSettings().lowLatencyAudio;
+        SDL_SetHint(SDL_HINT_ANDROID_LOW_LATENCY_AUDIO, lowLatency ? "1" : "0");
+        LOGI("Audio output: AAudio {} stream ([audio] low_latency = {})", lowLatency ? "low-latency" : "shared",
+            lowLatency);
 #endif
         if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
         {

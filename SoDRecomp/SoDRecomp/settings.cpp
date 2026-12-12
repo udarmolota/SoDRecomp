@@ -213,6 +213,8 @@ namespace sod
                 s.language = Language(l);
         }
 
+        s.lowLatencyAudio = table["audio"]["low_latency"].value_or(s.lowLatencyAudio);
+
         const auto video = table["video"];
         s.resolutionScale = video["resolution_scale"].value_or(s.resolutionScale);
         const std::string upscaler = video["upscaler"].value_or(std::string("fsr"));

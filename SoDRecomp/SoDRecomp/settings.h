@@ -94,6 +94,11 @@ namespace sod
         // Waits for the display's refresh when presenting: no tearing, and no more
         // frames shown than the display refreshes.
         bool vsync = true;
+        // (Android) [audio] low_latency in config.toml, the launcher's switch: the sound goes out
+        // through AAudio's low-latency stream, as up to sod-15, instead of the shared one. The
+        // shared stream passes through the phone's own sound processing (DTS, equalizers), which
+        // some phones make noisy; the low-latency one can start silent on others. The PC ignores it.
+        bool lowLatencyAudio = false;
         // Low latency (AMD Radeon Anti-Lag 2 or NVIDIA Reflex): each frame starts as late
         // as it can still be on time, so the controller is read closer to when it's shown.
         // 0 off, 1 on, 2 (kMaxLowLatency) on with Reflex's boost (Anti-Lag 2 has none: as 1).
